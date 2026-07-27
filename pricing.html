@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OTC 報價系統 - 管理後台</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #f0f2f5;
+    --card-bg: #ffffff;
+    --primary: #008069;
+    --primary-dark: #006b5a;
+    --danger: #dc3545;
+    --success: #198754;
+    --warn: #e07b39;
+    --text: #111b21;
+    --secondary: #667781;
+    --border: #e9edef;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    color: var(--text);
+  }
+
+  /* ─── Top Nav ─── */
+  .topbar {
+    background: var(--primary);
+    color: white;
+    padding: 0 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  .topbar h1 { font-size: 20px; font-weight: 700; flex: 1; }
+  .topbar .back-btn {
+    background: rgba(255,255,255,0.15);
+    border: none;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .topbar .back-btn:hover { background: rgba(255,255,255,0.25); }
+
+  /* ─── Login ─── */
+  #loginScreen {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 60px);
+  }
+  .login-card {
+    background: white;
+    border-radius: 16px;
+    padding: 40px;
+    width: 400px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.1);
+  }
+  .login-card h2 { text-align: center; margin-bottom: 8px; font-size: 24px; color: var(--primary); }
+  .login-card p { text-align: center; color: var(--secondary); font-size: 14px; margin-bottom: 30px; }
+  .form-group { margin-bottom: 20px; }
+  .form-group label { display: block; font-size: 13px; font-weight: 600; color: var(--secondary); margin-bottom: 6px; }
+  .form-group input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-group input:focus { border-color: var(--primary); }
+  .login-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: background 0.2s;
+  }
+  .login-btn:hover { background: var(--primary-dark); }
+  .login-error { color: var(--danger); font-size: 13px; text-align: center; margin-top: 12px; min-height: 18px; }
+  .demo-hint {
+    background: #fff8e1;
+    border: 1px solid #ffe082;
+    border-radius: 8px;
+    padding: 12px;
+    margin-top: 16px;
+    font-size: 13px;
+    color: #856404;
+    line-height: 1.6;
+  }
+  .demo-hint strong { color: #333; }
+
+  /* ─── Admin Content ─── */
+  #adminScreen { display: none; min-height: calc(100vh - 60px); }
+
+  .admin-header {
+    background: white;
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .admin-header .admin-badge {
+    background: var(--primary);
+    color: white;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .admin-header .logout-btn {
+    margin-left: auto;
+    background: #f8f2f2;
+    color: var(--danger);
+    border: 1px solid #f5c6cb;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .section-desc {
+    font-size: 13px;
+    color: var(--secondary);
+    margin-bottom: 16px;
+  }
+
+  .card {
+    background: white;
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    border: 1px solid var(--border);
+  }
+
+  .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .field-item { display: flex; flex-direction: column; gap: 4px; }
+  .field-item.full { grid-column: 1 / -1; }
+  .field-item label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--secondary);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .field-item label .req { color: var(--danger); }
+  .field-item input, .field-item select {
+    padding: 10px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    font-family: inherit;
+  }
+  .field-item input:focus, .field-item select:focus { border-color: var(--primary); }
+  .field-item input[type="number"] { font-family: 'Courier New', monospace; }
+
+  .field-section {
+    margin-bottom: 20px;
+  }
+  .field-section-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--primary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .btn-save {
+    flex: 1;
+    padding: 14px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-save:hover { background: var(--primary-dark); }
+  .btn-reset {
+    padding: 14px 20px;
+    background: white;
+    color: var(--secondary);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .btn-reset:hover { background: var(--bg); }
+
+  .save-status {
+    text-align: center;
+    font-size: 13px;
+    margin-top: 12px;
+    min-height: 18px;
+  }
+  .save-status.ok { color: var(--success); }
+  .save-status.err { color: var(--danger); }
+
+  /* 報價預覽 */
+  .preview-box {
+    background: #f8f9fa;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-top: 16px;
+  }
+  .preview-title { font-size: 13px; font-weight: 700; color: var(--secondary); margin-bottom: 10px; }
+  .preview-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #f0f0f0; font-size: 13px; }
+  .preview-row:last-child { border-bottom: none; }
+  .preview-row .plabel { color: var(--secondary); }
+  .preview-row .pvalue { font-weight: 600; color: var(--text); font-family: 'Courier New', monospace; }
+
+  /* Last updated */
+  .last-updated { font-size: 12px; color: var(--secondary); text-align: right; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <button class="back-btn" onclick="history.back()">← 返回</button>
+  <h1>⚙️ OTC 報價系統</h1>
+</div>
+
+<!-- ─── Login ─── -->
+<div id="loginScreen">
+  <div class="login-card">
+    <h2>🔐 管理員登錄</h2>
+    <p>請輸入管理員密碼以進入報價配置</p>
+    <div class="form-group">
+      <label>管理員密碼</label>
+      <input type="password" id="loginPw" placeholder="請輸入密碼..." onkeydown="if(event.key==='Enter')attemptLogin()">
+    </div>
+    <button class="login-btn" onclick="attemptLogin()">登錄</button>
+    <div class="login-error" id="loginError"></div>
+    <div class="demo-hint">
+      👉 <strong>演示密碼：</strong> admin123<br>
+      （實際系統中密碼應由管理員配置）
+    </div>
+  </div>
+</div>
+
+<!-- ─── Admin Content ─── -->
+<div id="adminScreen" style="display:none;">
+  <div class="admin-header">
+    <span class="admin-badge">👤 管理員</span>
+    <span>報價系統配置</span>
+    <button class="logout-btn" onclick="logout()">登出</button>
+  </div>
+
+  <div class="container">
+    <!-- 基礎數據配置 -->
+    <div class="section-title">📊 基礎數據配置</div>
+    <div class="section-desc">以下所有數值用於計算各交易方向的實時報價，請準確填寫</div>
+
+    <div class="card">
+      <div class="field-section">
+        <div class="field-section-title">🌏 市場參考價</div>
+        <div class="field-grid">
+          <div class="field-item">
+            <label>sino每天價格</label>
+            <input type="number" step="0.001" id="f_sinoPrice" placeholder="例: 7.27">
+          </div>
+          <div class="field-item">
+            <label>美元報價 (USD Quote)</label>
+            <input type="number" step="0.001" id="f_usdQuote" placeholder="例: 1.0">
+          </div>
+          <div class="field-item">
+            <label>xe港幣 (HKD/USD)</label>
+            <input type="number" step="0.001" id="f_xeHKD" placeholder="例: 7.78">
+          </div>
+        </div>
+      </div>
+
+      <div class="field-section">
+        <div class="field-section-title">💱 美元 / 港幣 / USDT 核心匯率</div>
+        <div class="field-grid">
+          <div class="field-item">
+            <label>HKD-U 港幣兌USDT</label>
+            <input type="number" step="0.001" id="f_hkdUScore" placeholder="例: 7.76">
+          </div>
+          <div class="field-item">
+            <label>U-HKD USDT兌港幣</label>
+            <input type="number" step="0.001" id="f_usdHKDcore" placeholder="例: 7.80">
+          </div>
+          <div class="field-item">
+            <label>美元換人民幣 (USD→CNY)</label>
+            <input type="number" step="0.001" id="f_usdCnyRate" placeholder="例: 7.27">
+          </div>
+          <div class="field-item">
+            <label>人民幣換美元 (CNY→USD)</label>
+            <input type="number" step="0.001" id="f_cnyUsdRate" placeholder="例: 7.24">
+          </div>
+        </div>
+      </div>
+
+      <div class="field-section">
+        <div class="field-section-title">💴 個人 USDT（人U）成本報價</div>
+        <div class="field-grid">
+          <div class="field-item">
+            <label>人U最貴成本</label>
+            <input type="number" step="0.001" id="f_rmbHighest" placeholder="例: 7.29">
+          </div>
+          <div class="field-item">
+            <label>人U最低成本</label>
+            <input type="number" step="0.001" id="f_rmbLowest" placeholder="例: 7.26">
+          </div>
+          <div class="field-item">
+            <label>人公換U (個人換USDT)</label>
+            <input type="number" step="0.001" id="f_rmbToUSDT" placeholder="例: 7.27">
+          </div>
+          <div class="field-item">
+            <label>人公換美 (個人換美元)</label>
+            <input type="number" step="0.001" id="f_rmbToUSD" placeholder="例: 7.28">
+          </div>
+          <div class="field-item">
+            <label>人美成本 (個人美元成本)</label>
+            <input type="number" step="0.001" id="f_rmbUSDcost" placeholder="例: 7.275">
+          </div>
+          <div class="field-item">
+            <label>供應商人美最低成本</label>
+            <input type="number" step="0.001" id="f_supRmbLowest" placeholder="例: 7.255">
+          </div>
+        </div>
+      </div>
+
+      <div class="field-section">
+        <div class="field-section-title">🌐 其他市場報價</div>
+        <div class="field-grid">
+          <div class="field-item">
+            <label>sgb美元 (SGD→USD)</label>
+            <input type="number" step="0.001" id="f_sgbUSD" placeholder="例: 1.0">
+          </div>
+          <div class="field-item">
+            <label>usdt usd 中間價</label>
+            <input type="number" step="0.001" id="f_usdtUsdMid" placeholder="例: 1.0">
+          </div>
+          <div class="field-item">
+            <label>幣安 (BNB USD)</label>
+            <input type="number" step="0.01" id="f_bnbRate" placeholder="例: 580">
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-save" onclick="saveData()">💾 保存配置</button>
+        <button class="btn-reset" onclick="resetData()">重置為默認值</button>
+      </div>
+      <div class="save-status" id="saveStatus"></div>
+      <div class="last-updated" id="lastUpdated"></div>
+
+      <!-- 報價預覽 -->
+      <div class="preview-box">
+        <div class="preview-title">📺 實時報價預覽（計算結果）</div>
+        <div id="previewArea"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// 登錄邏輯
+// ═══════════════════════════════════════
+const ADMIN_PW = 'admin123';
+
+function attemptLogin() {
+  const pw = document.getElementById('loginPw').value;
+  if (pw === ADMIN_PW) {
+    localStorage.setItem('otc_admin_logged', '1');
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('adminScreen').style.display = 'block';
+    loadData();
+  } else {
+    const err = document.getElementById('loginError');
+    if (err) {
+      err.textContent = '❌ 密碼錯誤，請重新輸入';
+    } else {
+      alert('❌ 密碼錯誤，請重新輸入');
+    }
+    const lp = document.getElementById('loginPw');
+    if (lp) lp.value = '';
+  }
+}
+
+function logout() {
+  localStorage.removeItem('otc_admin_logged');
+  const as = document.getElementById('adminScreen');
+  const ls = document.getElementById('loginScreen');
+  const lp = document.getElementById('loginPw');
+  if (as) as.style.display = 'none';
+  if (ls) ls.style.display = 'flex';
+  if (lp) lp.value = '';
+}
+
+// ═══════════════════════════════════════
+// 默認數據
+// ═══════════════════════════════════════
+const DEFAULT_DATA = {
+  sinoPrice: 7.27,
+  usdQuote: 1.0,
+  xeHKD: 7.78,
+  hkdUScore: 7.76,
+  usdHKDcore: 7.80,
+  cnyUsdRate: 7.24,
+  usdCnyRate: 7.27,
+  rmbHighest: 7.29,
+  rmbLowest: 7.26,
+  rmbToUSDT: 7.27,
+  rmbToUSD: 7.28,
+  rmbUSDcost: 7.275,
+  supRmbLowest: 7.255,
+  sgbUSD: 1.0,
+  usdtUsdMid: 1.0,
+  bnbRate: 580,
+};
+
+// ═══════════════════════════════════════
+// 計算報價
+// ═══════════════════════════════════════
+function calcQuotes(base) {
+  const b = base;
+  return {
+    'HKD→U (港換U)': b.hkdUScore,
+    'U→HKD (U換港)': b.usdHKDcore,
+    'USD→HKD (美換港)': b.xeHKD * b.usdQuote,
+    'USD→CNY (美換人)': b.usdCnyRate,
+    'CNY→USD (人換美)': b.cnyUsdRate,
+    '人U最貴': b.rmbHighest,
+    '人U最低': b.rmbLowest,
+    '人公換U': b.rmbToUSDT,
+    '人公換美': b.rmbToUSD,
+    '人美成本': b.rmbUSDcost,
+    '供美最低': b.supRmbLowest,
+    'SGD→USD': b.sgbUSD,
+    'USDT/USD': b.usdtUsdMid,
+    'BNB (USD)': b.bnbRate,
+  };
+}
+
+// ═══════════════════════════════════════
+// 讀取 / 保存
+// ═══════════════════════════════════════
+function getFields() {
+  return [
+    ['f_sinoPrice', 'sinoPrice'],
+    ['f_usdQuote', 'usdQuote'],
+    ['f_xeHKD', 'xeHKD'],
+    ['f_hkdUScore', 'hkdUScore'],
+    ['f_usdHKDcore', 'usdHKDcore'],
+    ['f_cnyUsdRate', 'cnyUsdRate'],
+    ['f_usdCnyRate', 'usdCnyRate'],
+    ['f_rmbHighest', 'rmbHighest'],
+    ['f_rmbLowest', 'rmbLowest'],
+    ['f_rmbToUSDT', 'rmbToUSDT'],
+    ['f_rmbToUSD', 'rmbToUSD'],
+    ['f_rmbUSDcost', 'rmbUSDcost'],
+    ['f_supRmbLowest', 'supRmbLowest'],
+    ['f_sgbUSD', 'sgbUSD'],
+    ['f_usdtUsdMid', 'usdtUsdMid'],
+    ['f_bnbRate', 'bnbRate'],
+  ];
+}
+
+function loadData() {
+  let data;
+  try { data = JSON.parse(localStorage.getItem('otc_base_data') || 'null'); }
+  catch(e) { data = null; }
+  if (!data) data = { ...DEFAULT_DATA };
+
+  getFields().forEach(([fid, key]) => {
+    const el = document.getElementById(fid);
+    if (el) el.value = data[key] ?? '';
+  });
+
+  const saved = localStorage.getItem('otc_base_data_saved_at');
+  document.getElementById('lastUpdated').textContent = saved
+    ? `上次保存：${saved}`
+    : '從未保存過（使用默認值）';
+
+  updatePreview(data);
+}
+
+function saveData() {
+  const data = {};
+  let valid = true;
+  getFields().forEach(([fid, key]) => {
+    const el = document.getElementById(fid);
+    const val = parseFloat(el.value);
+    if (isNaN(val) || el.value.trim() === '') {
+      valid = false;
+    }
+    data[key] = val;
+  });
+
+  if (!valid) {
+    const st = document.getElementById('saveStatus');
+    st.textContent = '❌ 請填寫所有字段，必須為有效數字';
+    st.className = 'save-status err';
+    return;
+  }
+
+  const ts = new Date().toLocaleString('zh-HK');
+  localStorage.setItem('otc_base_data', JSON.stringify(data));
+  localStorage.setItem('otc_base_data_saved_at', ts);
+  document.getElementById('lastUpdated').textContent = `上次保存：${ts}`;
+
+  const st = document.getElementById('saveStatus');
+  st.textContent = '✅ 配置已保存！實時生效，無需重啟';
+  st.className = 'save-status ok';
+  setTimeout(() => { st.textContent = ''; }, 3000);
+
+  updatePreview(data);
+}
+
+function resetData() {
+  getFields().forEach(([fid, key]) => {
+    const el = document.getElementById(fid);
+    if (el) el.value = DEFAULT_DATA[key] ?? '';
+  });
+  updatePreview(DEFAULT_DATA);
+  const st = document.getElementById('saveStatus');
+  st.textContent = '🔄 已重置為默認值，請點擊「保存配置」生效';
+  st.className = 'save-status';
+}
+
+function updatePreview(data) {
+  const q = calcQuotes(data);
+  const area = document.getElementById('previewArea');
+  area.innerHTML = Object.entries(q).map(([k, v]) =>
+    `<div class="preview-row">
+      <span class="plabel">${k}</span>
+      <span class="pvalue">${typeof v === 'number' && v < 10000 ? v.toFixed(4) : v}</span>
+    </div>`
+  ).join('');
+}
+
+// ═══════════════════════════════════════
+// Init
+// ═══════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  const loginScreen = document.getElementById('loginScreen');
+  const adminScreen = document.getElementById('adminScreen');
+  if (!loginScreen || !adminScreen) {
+    console.error('Missing loginScreen or adminScreen element');
+    return;
+  }
+  // 強制重置顯示狀態
+  loginScreen.style.display = 'flex';
+  adminScreen.style.display = 'none';
+  if (localStorage.getItem('otc_admin_logged') === '1') {
+    loginScreen.style.display = 'none';
+    adminScreen.style.display = 'block';
+    loadData();
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OTC 運營系統</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --wa-bg: #efeae2;
+    --wa-dark: #111b21;
+    --wa-panel: #008069;
+    --wa-hover: #f0f2f5;
+    --wa-selected: #f0f2f5;
+    --wa-border: #e9edef;
+    --wa-text: #111b21;
+    --wa-secondary: #667781;
+    --wa-input-bg: #f0f2f5;
+    --wa-green: #25d366;
+    --wa-chat-bg: #e4dcd5;
+    --wa-msg-me: #d9fdd0;
+    --wa-msg-other: #ffffff;
+    --sidebar-width: 30%;
+    --panel-width: 21%;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: var(--wa-bg);
+    height: 100vh;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ─── Sidebar ─── */
+  #sidebar {
+    width: var(--sidebar-width);
+    background: #ffffff;
+    border-right: 1px solid var(--wa-border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .sidebar-header {
+    background: var(--wa-panel);
+    color: white;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .sidebar-header h2 { font-size: 16px; font-weight: 600; flex: 1; }
+  .sidebar-header button {
+    background: rgba(255,255,255,0.15);
+    border: none;
+    color: white;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 16px;
+  }
+
+  .search-bar {
+    padding: 8px 12px;
+    background: #f0f2f5;
+    border-bottom: 1px solid var(--wa-border);
+  }
+  .search-bar input {
+    width: 100%;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 8px;
+    background: white;
+    font-size: 14px;
+    outline: none;
+  }
+
+  .chat-list { flex: 1; overflow-y: auto; }
+
+  .chat-item {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    cursor: pointer;
+    gap: 12px;
+    transition: background 0.15s;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .chat-item:hover { background: var(--wa-hover); }
+  .chat-item.active { background: var(--wa-selected); }
+
+  .chat-avatar {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #008069, #25d366);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 700;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .chat-info { flex: 1; min-width: 0; }
+  .chat-name { font-size: 15px; font-weight: 600; color: var(--wa-text); }
+  .chat-preview { font-size: 13px; color: var(--wa-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .chat-time { font-size: 11px; color: var(--wa-secondary); flex-shrink: 0; }
+  .chat-unread {
+    background: var(--wa-panel);
+    color: white;
+    border-radius: 10px;
+    padding: 2px 7px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-top: 4px;
+  }
+
+  /* ─── Chat Area ─── */
+  #chatArea {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: var(--wa-chat-bg);
+    min-width: 0;
+  }
+
+  .chat-header {
+    background: #ffffff;
+    border-bottom: 1px solid var(--wa-border);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .chat-header .ch-avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #008069, #25d366);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-weight: 700; font-size: 16px;
+  }
+  .chat-header-info { flex: 1; }
+  .chat-header-name { font-size: 15px; font-weight: 600; color: var(--wa-text); }
+  .chat-header-status { font-size: 12px; color: var(--wa-secondary); }
+
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 60px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .msg {
+    max-width: 65%;
+    padding: 7px 10px;
+    border-radius: 7px;
+    font-size: 14px;
+    line-height: 1.5;
+    position: relative;
+    word-break: break-word;
+  }
+  .msg-me {
+    align-self: flex-end;
+    background: var(--wa-msg-me);
+    border-top-right-radius: 0;
+  }
+  .msg-other {
+    align-self: flex-start;
+    background: var(--wa-msg-other);
+    border-top-left-radius: 0;
+  }
+  .msg-text { color: var(--wa-text); }
+  .msg-meta { font-size: 10px; color: var(--wa-secondary); text-align: right; margin-top: 2px; }
+
+  .wallet-addr {
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    background: #f0f2f5;
+    padding: 4px 8px;
+    border-radius: 4px;
+    color: #008069;
+    word-break: break-all;
+    cursor: pointer;
+    border: 1px solid #e0e0e0;
+    display: inline-block;
+    max-width: 100%;
+  }
+  .wallet-addr:hover { background: #e0f7f1; }
+  .wallet-tag {
+    display: inline-block;
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-weight: 600;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+  .tag-trc { background: #26a17b; color: white; }
+  .tag-erc { background: #627eea; color: white; }
+
+  .msg-input-bar {
+    background: #f0f2f5;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .msg-input-bar input {
+    flex: 1;
+    padding: 10px 14px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+  }
+  .msg-input-bar button {
+    background: var(--wa-panel);
+    border: none;
+    color: white;
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ─── Right Panel ─── */
+  #rightPanel {
+    width: var(--panel-width);
+    background: #ffffff;
+    border-left: 1px solid var(--wa-border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .panel-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--wa-border);
+    background: #ffffff;
+  }
+  .panel-tab {
+    flex: 1;
+    padding: 12px 8px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--wa-secondary);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+  .panel-tab:hover { color: var(--wa-text); }
+  .panel-tab.active {
+    color: var(--wa-panel);
+    border-bottom-color: var(--wa-panel);
+  }
+
+  .panel-content { flex: 1; overflow-y: auto; padding: 12px; display: none; }
+  .panel-content.active { display: flex; 
+  flex-direction: column; }
+
+  /* ─── 報價 Panel ─── */
+  .quote-section { margin-bottom: 16px; }
+  .quote-section-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--wa-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--wa-border);
+  }
+
+  .quote-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .quote-card {
+    background: #f8f9fa;
+    border: 1px solid var(--wa-border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .quote-card:hover { border-color: var(--wa-panel); background: #e8f7f4; }
+  .quote-card-label { font-size: 10px; color: var(--wa-secondary); margin-bottom: 2px; }
+  .quote-card-value { font-size: 16px; font-weight: 700; color: var(--wa-text); }
+  .quote-card-unit { font-size: 10px; color: var(--wa-secondary); }
+
+  .quote-direction {
+    background: white;
+    border: 1px solid var(--wa-border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .qd-title { font-size: 12px; font-weight: 700; color: var(--wa-text); margin-bottom: 6px; }
+  .qd-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px solid #f0f0f0; }
+  .qd-row:last-child { border-bottom: none; }
+  .qd-label { font-size: 12px; color: var(--wa-secondary); }
+  .qd-value { font-size: 14px; font-weight: 700; color: var(--wa-text); }
+  .qd-value.good { color: #008069; }
+  .qd-value.warn { color: #e07b39; }
+
+  .btn-primary {
+    padding: 10px 16px;
+    background: var(--wa-panel);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-primary:hover { background: #006b5a; }
+  .btn-primary:disabled { background: #ccc; cursor: not-allowed; }
+
+  .btn-secondary {
+    padding: 8px 16px;
+    background: white;
+    color: var(--wa-panel);
+    border: 1px solid var(--wa-panel);
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-secondary:hover { background: #e8f7f4; }
+
+  .panel-empty {
+    text-align: center;
+    color: var(--wa-secondary);
+    font-size: 13px;
+    padding: 40px 20px;
+    line-height: 1.8;
+  }
+
+  /* ─── 筆記 Panel ─── */
+  #noteArea { display: none; }
+  #noteArea.active { display: flex !important; flex-direction: column; }
+  .note-textarea {
+    width: 100%;
+    min-height: 200px;
+    border: 1px solid var(--wa-border);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 13px;
+    font-family: inherit;
+    resize: vertical;
+    outline: none;
+    line-height: 1.6;
+  }
+  .note-textarea:focus { border-color: var(--wa-panel); }
+  .note-save-info { font-size: 11px; color: var(--wa-secondary); margin-top: 4px; text-align: right; }
+
+  /* ─── 測U Panel ─── */
+  #scanArea { display: none; }
+  #scanArea.active { display: flex !important; flex-direction: column; }
+  .wallet-list { display: flex; flex-direction: column; gap: 8px; }
+
+  /* ─── 定時報價 Panel ─── */
+  #autoArea { display: none; }
+  #autoArea.active { display: flex !important; flex-direction: column; }
+  .auto-quote-header { margin-bottom: 16px; }
+  .auto-quote-header h3 { font-size: 16px; color: var(--wa-text); margin-bottom: 4px; }
+  .auto-desc { font-size: 12px; color: var(--wa-secondary); }
+  .auto-section { margin-bottom: 16px; }
+  .auto-label { display: block; font-size: 13px; font-weight: 600; color: var(--wa-text); margin-bottom: 6px; }
+  .auto-time-row { display: flex; align-items: center; gap: 10px; }
+  .auto-time-input {
+    padding: 8px 12px;
+    border: 1px solid var(--wa-border);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+  }
+  .auto-time-input:focus { border-color: var(--wa-panel); }
+  .auto-hint { font-size: 12px; color: var(--wa-secondary); }
+  .auto-template {
+    width: 100%;
+    min-height: 120px;
+    border: 1px solid var(--wa-border);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 13px;
+    font-family: inherit;
+    resize: vertical;
+    outline: none;
+    line-height: 1.6;
+  }
+  .auto-template:focus { border-color: var(--wa-panel); }
+  .auto-vars { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .auto-var-tag {
+    display: inline-block;
+    padding: 4px 8px;
+    background: var(--wa-input-bg);
+    border-radius: 4px;
+    font-size: 12px;
+    color: var(--wa-panel);
+    cursor: pointer;
+    user-select: none;
+  }
+  .auto-var-tag:hover { background: var(--wa-panel); color: white; }
+  .auto-target-row { display: flex; align-items: center; gap: 10px; }
+  .auto-check { font-size: 13px; color: var(--wa-text); display: flex; align-items: center; gap: 4px; }
+  .auto-actions { display: flex; gap: 8px; margin: 16px 0; }
+  .auto-status { background: var(--wa-input-bg); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
+  .status-item { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #dc3545; display: inline-block; }
+  .status-dot.active { background: #198754; }
+  .status-next { font-size: 12px; color: var(--wa-secondary); margin-top: 4px; margin-left: 14px; }
+  .auto-preview { margin-top: 12px; }
+  .preview-box {
+    background: var(--wa-input-bg);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    min-height: 60px;
+    color: var(--wa-text);
+  }
+  .wallet-item {
+    border: 1px solid var(--wa-border);
+    border-radius: 10px;
+    padding: 10px;
+    background: white;
+  }
+  .wallet-item-header { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .wallet-addr-text {
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    color: var(--wa-text);
+    word-break: break-all;
+    flex: 1;
+  }
+  .risk-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 10px;
+    flex-shrink: 0;
+  }
+  .risk-pass { background: #d4edda; color: #155724; }
+  .risk-fail { background: #f8d7da; color: #721c24; }
+  .risk-unk { background: #fff3cd; color: #856404; }
+  .risk-score { font-size: 11px; color: var(--wa-secondary); margin-bottom: 6px; }
+  .wallet-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .wallet-actions button {
+    flex: 1;
+    min-width: 60px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--wa-border);
+    background: white;
+    color: var(--wa-text);
+    transition: all 0.2s;
+  }
+  .wallet-actions button:hover { background: var(--wa-hover); }
+  .wallet-actions .btn-scan { color: var(--wa-panel); border-color: var(--wa-panel); }
+  .wallet-actions .btn-scan:hover { background: #e8f7f4; }
+
+  .scan-status {
+    text-align: center;
+    padding: 20px;
+    color: var(--wa-secondary);
+    font-size: 13px;
+  }
+  .scan-spinner {
+    display: inline-block;
+    width: 24px; height: 24px;
+    border: 3px solid #e0e0e0;
+    border-top-color: var(--wa-panel);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-bottom: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ─── Toast ─── */
+  #toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--wa-dark);
+    color: white;
+    padding: 12px 24px;
+    border-radius: 24px;
+    font-size: 14px;
+    font-weight: 600;
+    opacity: 0;
+    transition: all 0.3s ease;
+    z-index: 9999;
+    pointer-events: none;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ─── Admin Link ─── */
+  .admin-link {
+    display: block;
+    text-align: center;
+    padding: 10px;
+    font-size: 12px;
+    color: var(--wa-secondary);
+    text-decoration: none;
+    border-top: 1px solid var(--wa-border);
+  }
+  .admin-link:hover { color: var(--wa-panel); }
+
+  /* ─── Base Data Banner ─── */
+  .base-data-banner {
+    background: #fff8e1;
+    border: 1px solid #ffe082;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    font-size: 11px;
+    color: #856404;
+  }
+  .base-data-banner div { display: flex; justify-content: space-between; }
+  .base-data-banner span { font-weight: 600; color: #333; }
+
+  /* ─── Quote Send Button per direction ─── */
+  .quote-send-btn {
+    background: var(--wa-panel);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-left: 6px;
+    flex-shrink: 0;
+  }
+  .quote-send-btn:hover { background: #006b5a; }
+
+  .client-spread-info {
+    background: #e8f7f4;
+    border: 1px solid #b2dfdb;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    font-size: 11px;
+    color: #00695c;
+  }
+  .client-spread-info div { display: flex; justify-content: space-between; }
+  .client-spread-info span { font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- ─── Sidebar ─── -->
+<div id="sidebar">
+  <div class="sidebar-header">
+    <button onclick="refreshChats()">🔄</button>
+    <h2>OTC 客戶群</h2>
+  </div>
+  <div class="search-bar">
+    <input type="text" placeholder="搜尋對話..." oninput="filterChats(this.value)">
+  </div>
+  <div class="chat-list" id="chatList"></div>
+  <a href="pricing.html" class="admin-link">⚙️ 前往報價系統管理</a>
+</div>
+
+<!-- ─── Chat Area ─── -->
+<div id="chatArea">
+  <div class="chat-header">
+    <div class="ch-avatar" id="chAvatar">?</div>
+    <div class="chat-header-info">
+      <div class="chat-header-name" id="chName">選擇一個客戶群</div>
+      <div class="chat-header-status" id="chStatus">在線</div>
+    </div>
+  </div>
+  <div class="messages" id="messages"></div>
+  <div class="msg-input-bar">
+    <input type="text" id="msgInput" placeholder="輸入訊息..." onkeydown="if(event.key==='Enter')sendMsg()">
+    <button onclick="sendMsg()">➤</button>
+  </div>
+</div>
+
+<!-- ─── Right Panel ─── -->
+<div id="rightPanel">
+  <div class="panel-tabs">
+    <div class="panel-tab active" onclick="switchTab('quote')" id="tabQuote">💰 報價</div>
+    <div class="panel-tab" onclick="switchTab('note')" id="tabNote">📝 筆記</div>
+    <div class="panel-tab" onclick="switchTab('scan')" id="tabScan">🔍 測U</div>
+    <div class="panel-tab" onclick="switchTab('auto')" id="tabAuto">⏰ 定時</div>
+  </div>
+
+  <!-- 報價 -->
+  <div class="panel-content" id="quoteArea">
+    <div class="panel-empty">
+      👈 請先選擇左側的客戶群
+    </div>
+  </div>
+
+  <!-- 筆記 -->
+  <div class="panel-content" id="noteArea">
+    <p style="font-size:12px;color:#667781;margin-bottom:8px;">📝 內部筆記（僅本地存儲）</p>
+    <textarea class="note-textarea" id="noteTextarea" placeholder="為此客戶群寫下備註、跟進記錄等..." oninput="autoSaveNote()"></textarea>
+    <div class="note-save-info" id="noteSaveInfo">已自動保存</div>
+  </div>
+
+  <!-- 測U -->
+  <div class="panel-content" id="scanArea">
+    <div class="panel-empty" id="scanEmpty">👈 請先選擇左側的客戶群</div>
+    <div class="wallet-list" id="walletList" style="display:none;"></div>
+  </div>
+
+  <!-- 定時報價 -->
+  <div class="panel-content" id="autoArea">
+    <div class="auto-quote-header">
+      <h3>⏰ 定時報價設置</h3>
+      <p class="auto-desc">設置自動發送報價的時間和模板</p>
+    </div>
+
+    <div class="auto-section">
+      <label class="auto-label">🕐 發送時間（工作日）</label>
+      <div class="auto-time-row">
+        <input type="time" id="autoTime" value="10:30" class="auto-time-input">
+        <span class="auto-hint">周一至周五自動發送</span>
+      </div>
+    </div>
+
+    <div class="auto-section">
+      <label class="auto-label">📝 報價模板（支持變量）</label>
+      <textarea class="auto-template" id="autoTemplate" placeholder="輸入報價模板...">📢 今日報價：
+{quotes}
+⏰ 報價時間：{time}
+📌 具體以成交為準，歡迎詢價！</textarea>
+      <div class="auto-vars">
+        <span class="auto-var-tag" onclick="insertVar('{time}')">{time}</span>
+        <span class="auto-var-tag" onclick="insertVar('{date}')">{date}</span>
+        <span class="auto-var-tag" onclick="insertVar('{quotes}')">{quotes}</span>
+        <span class="auto-var-tag" onclick="insertVar('{hkdU}')">{hkdU}</span>
+        <span class="auto-var-tag" onclick="insertVar('{uHkd}')">{uHkd}</span>
+        <span class="auto-var-tag" onclick="insertVar('{usdHkd}')">{usdHkd}</span>
+        <span class="auto-var-tag" onclick="insertVar('{usdCny}')">{usdCny}</span>
+        <span class="auto-var-tag" onclick="insertVar('{cnyUsd}')">{cnyUsd}</span>
+        <span class="auto-var-tag" onclick="insertVar('{xeHKD}')">{xeHKD}</span>
+        <span class="auto-var-tag" onclick="insertVar('{sinoPrice}')">{sinoPrice}</span>
+        <span class="auto-var-tag" onclick="insertVar('{usdQuote}')">{usdQuote}</span>
+      </div>
+    </div>
+
+    <div class="auto-section">
+      <label class="auto-label">🎯 發送目標</label>
+      <div class="auto-target-row">
+        <label class="auto-check"><input type="checkbox" id="autoAllClients" checked> 所有客戶群</label>
+        <span class="auto-hint">或選擇特定客戶群（開發中）</span>
+      </div>
+    </div>
+
+    <div class="auto-actions">
+      <button class="btn-primary" onclick="saveAutoQuote()">💾 保存設置</button>
+      <button class="btn-secondary" onclick="testAutoQuote()">🧪 測試發送</button>
+    </div>
+
+    <div class="auto-status" id="autoStatus">
+      <div class="status-item">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">未配置</span>
+      </div>
+      <div class="status-next" id="statusNext"></div>
+    </div>
+
+    <div class="auto-preview" id="autoPreview">
+      <label class="auto-label">👁️ 預覽</label>
+      <div class="preview-box" id="previewBox">點擊「測試發送」查看預覽</div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════
+// 模擬數據
+// ═══════════════════════════════════════
+
+// 每個客戶的加點配置（spread）
+// 正數 = 加點（客戶貴），負數 = 減點（客戶便宜）
+const CLIENT_SPREADS = {
+  2122: { hkdU: 0.001,  uHkd: -0.001, usdHkd: 0.002, usdCny: 0.001, cnyUsd: -0.001, rmbU: 0.002, rmbUSD: 0.001 },
+  2156: { hkdU: -0.002, uHkd: 0.001,  usdHkd: -0.001, usdCny: 0.002, cnyUsd: 0.001,  rmbU: -0.001, rmbUSD: -0.002 },
+  2399: { hkdU: 0.003,  uHkd: -0.002, usdHkd: 0.001,  usdCny: -0.001, cnyUsd: 0.003,  rmbU: 0.001,  rmbUSD: 0.002 },
+  2404: { hkdU: -0.001, uHkd: 0.002,  usdHkd: -0.002, usdCny: 0.001,  cnyUsd: -0.002, rmbU: -0.003, rmbUSD: -0.001 },
+  2682: { hkdU: 0.002,  uHkd: -0.001, usdHkd: 0.003,  usdCny: 0.002,  cnyUsd: 0.001,  rmbU: 0.002,  rmbUSD: 0.003 },
+  2137: { hkdU: -0.003, uHkd: 0.003,  usdHkd: -0.001, usdCny: -0.002, cnyUsd: -0.001, rmbU: -0.002, rmbUSD: -0.003 },
+  3085: { hkdU: 0.001,  uHkd: -0.002, usdHkd: 0.002,  usdCny: 0.003,  cnyUsd: 0.002,  rmbU: 0.001,  rmbUSD: 0.001 },
+  2901: { hkdU: -0.002, uHkd: 0.001,  usdHkd: -0.003, usdCny: -0.001, cnyUsd: -0.003, rmbU: -0.001, rmbUSD: -0.002 },
+};
+
+const CLIENTS = [
+  { id: 2122, name: '客戶 #2122', unread: 3, lastMsg: '我想問下今天TRC20 USDT的價格' },
+  { id: 2156, name: '客戶 #2156', unread: 0, lastMsg: '已收到，謝謝' },
+  { id: 2399, name: '客戶 #2399', unread: 5, lastMsg: '報個價吧，今天要出50萬U' },
+  { id: 2404, name: '客戶 #2404', unread: 1, lastMsg: 'ERC地址發你了' },
+  { id: 2682, name: '客戶 #2682', unread: 0, lastMsg: '下午再轉' },
+  { id: 2137, name: '客戶 #2137', unread: 2, lastMsg: '有沒有更好的價格？' },
+  { id: 3085, name: '客戶 #3085', unread: 0, lastMsg: '好的，麻煩了' },
+  { id: 2901, name: '客戶 #2901', unread: 0, lastMsg: '收到款了，麻煩安排出U' },
+];
+
+// 模擬聊天記錄
+const MOCK_MESSAGES = {
+  2122: [
+    { type: 'other', text: '你好，我想了解一下今天USDT的價格', time: '10:23' },
+    { type: 'me', text: '好的，請問您是要買還是賣？', time: '10:24' },
+    { type: 'other', text: '買入，HKD換U，大概多少？', time: '10:25' },
+    { type: 'me', text: '我查一下，稍等', time: '10:26' },
+    { type: 'other', text: '另外我這邊有個TRC20地址，想先測試一筆小額', time: '10:27' },
+    { type: 'other', text: 'TRC20: TXgbQbs3gwb5vVYRmZJLgNWhCMyeHBhMhq', time: '10:28' },
+    { type: 'me', text: '好的，我幫您查一下地址風險', time: '10:29' },
+    { type: 'other', text: '多少錢一手？我想報50萬U', time: '10:30' },
+  ],
+  2156: [
+    { type: 'other', text: 'USD換HKD現在多少？', time: '09:15' },
+    { type: 'me', text: '現在7.78附近', time: '09:16' },
+    { type: 'other', text: '可以，10萬美元換一下', time: '09:18' },
+    { type: 'me', text: '好的，請提供收款帳戶', time: '09:19' },
+    { type: 'other', text: '已收到，謝謝', time: '09:22' },
+  ],
+  2399: [
+    { type: 'other', text: '早上好', time: '08:30' },
+    { type: 'me', text: '早上好！', time: '08:31' },
+    { type: 'other', text: '今天要出50萬U，幫我報個價', time: '08:32' },
+    { type: 'other', text: 'HKD換U，麻煩了', time: '08:33' },
+    { type: 'other', text: 'TRC20 地址: TJCm4DjkgL9TzBmGQP1qGZvR3yQhRNj3Lm', time: '08:34' },
+    { type: 'other', text: '先測試10萬，沒問題再全出', time: '08:35' },
+  ],
+  2404: [
+    { type: 'me', text: '客戶你好，價格有更新', time: '11:00' },
+    { type: 'other', text: '收到', time: '11:02' },
+    { type: 'other', text: 'ERC地址發你了', time: '11:03' },
+    { type: 'other', text: 'ERC20: 0x71C7656EC7ab88b098defB751B7401B5f6d8976F', time: '11:04' },
+    { type: 'other', text: '麻煩安排出U', time: '11:05' },
+  ],
+  2682: [
+    { type: 'other', text: '下午再轉', time: '10:00' },
+    { type: 'me', text: '好的，等您', time: '10:01' },
+  ],
+  2137: [
+    { type: 'other', text: '有沒有更好的價格？', time: '10:40' },
+    { type: 'me', text: '現在報價HKD-U是7.76，您這個量可以再談', time: '10:41' },
+    { type: 'other', text: '我認識有人給7.80', time: '10:42' },
+  ],
+  3085: [
+    { type: 'me', text: '報價已更新，HKD-U: 7.77', time: '09:00' },
+    { type: 'other', text: '好的，麻煩了', time: '09:01' },
+  ],
+  2901: [
+    { type: 'other', text: '收到款了，麻煩安排出U', time: '10:50' },
+    { type: 'me', text: '好的，正在處理，稍後截圖給您', time: '10:51' },
+    { type: 'other', text: 'TRC20: TMhYfFf8rT3vNxZzG8dF7u9wZRmY4dD9qN', time: '10:52' },
+  ],
+};
+
+// TRC20/ERC20 地址正則
+const TRC20_REGEX = /T[A-HJ-NP-Za-km-z]{33}/g;
+const ERC20_REGEX = /0x[a-fA-F0-9]{40}/g;
+
+// 報價配置（默認值，讀取 pricing.html 存的 localStorage）
+function getBaseData() {
+  try {
+    const d = localStorage.getItem('otc_base_data');
+    return d ? JSON.parse(d) : getDefaultBaseData();
+  } catch(e) { return getDefaultBaseData(); }
+}
+
+function getDefaultBaseData() {
+  return {
+    sinoPrice: 7.27,
+    usdQuote: 1.0,
+    xeHKD: 7.78,
+    hkdUScore: 7.76,
+    usdHKDcore: 7.80,
+    cnyUsdRate: 7.24,
+    usdCnyRate: 7.27,
+    rmbHighest: 7.29,
+    rmbLowest: 7.26,
+    rmbToUSDT: 7.27,
+    rmbToUSD: 7.28,
+    rmbUSDcost: 7.275,
+    supRmbLowest: 7.255,
+    sgbUSD: 1.0,
+    usdtUsdMid: 1.0,
+    bnbRate: 580,
+  };
+}
+
+// ═══════════════════════════════════════
+// 計算報價（帶客戶加點）
+// ═══════════════════════════════════════
+function calcClientQuotes(base, clientId) {
+  const b = base;
+  const spread = CLIENT_SPREADS[clientId] || {};
+  return {
+    'HKD→U': { val: (b.hkdUScore + (spread.hkdU || 0)).toFixed(4), key: 'hkdU', label: 'HKD → USDT' },
+    'U→HKD': { val: (b.usdHKDcore + (spread.uHkd || 0)).toFixed(4), key: 'uHkd', label: 'USDT → HKD' },
+    'USD→HKD': { val: (b.xeHKD * b.usdQuote + (spread.usdHkd || 0)).toFixed(4), key: 'usdHkd', label: 'USD → HKD' },
+    'USD→CNY': { val: (b.usdCnyRate + (spread.usdCny || 0)).toFixed(4), key: 'usdCny', label: 'USD → CNY' },
+    'CNY→USD': { val: (b.cnyUsdRate + (spread.cnyUsd || 0)).toFixed(4), key: 'cnyUsd', label: 'CNY → USD' },
+    '人U最貴': { val: (b.rmbHighest + (spread.rmbU || 0)).toFixed(4), key: 'rmbHighest', label: '人U最貴成本' },
+    '人U最低': { val: (b.rmbLowest + (spread.rmbU || 0)).toFixed(4), key: 'rmbLowest', label: '人U最低成本' },
+    '人公換U': { val: (b.rmbToUSDT + (spread.rmbU || 0)).toFixed(4), key: 'rmbToUSDT', label: '人公換U' },
+    '人公換美': { val: (b.rmbToUSD + (spread.rmbUSD || 0)).toFixed(4), key: 'rmbToUSD', label: '人公換美' },
+    '人美成本': { val: (b.rmbUSDcost + (spread.rmbUSD || 0)).toFixed(4), key: 'rmbUSDcost', label: '人美成本' },
+    '供美最低': { val: b.supRmbLowest.toFixed(4), key: 'supRmbLowest', label: '供美最低' },
+    'SGD→USD': { val: b.sgbUSD.toFixed(4), key: 'sgbUSD', label: 'SGD → USD' },
+    'USDT/USD': { val: b.usdtUsdMid.toFixed(4), key: 'usdtUsdMid', label: 'USDT/USD' },
+    'BNB': { val: b.bnbRate.toFixed(2), key: 'bnbRate', label: 'BNB (USD)' },
+  };
+}
+
+// ═══════════════════════════════════════
+// 聊天列表渲染
+// ═══════════════════════════════════════
+let activeClientId = null;
+
+function renderChatList(filter = '') {
+  const list = document.getElementById('chatList');
+  const clients = CLIENTS.filter(c =>
+    c.name.includes(filter) || String(c.id).includes(filter)
+  );
+  list.innerHTML = clients.map(c => `
+    <div class="chat-item${c.id === activeClientId ? ' active' : ''}" onclick="selectClient(${c.id})">
+      <div class="chat-avatar">${c.id}</div>
+      <div class="chat-info">
+        <div class="chat-name">${c.name}</div>
+        <div class="chat-preview">${c.lastMsg}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+        <span class="chat-time">今天</span>
+        ${c.unread > 0 ? `<span class="chat-unread">${c.unread}</span>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterChats(val) { renderChatList(val); }
+function refreshChats() { renderChatList(); toast('已刷新'); }
+
+// ═══════════════════════════════════════
+// 選擇客戶
+// ═══════════════════════════════════════
+function selectClient(id) {
+  activeClientId = id;
+  renderChatList();
+
+  const client = CLIENTS.find(c => c.id === id);
+  document.getElementById('chName').textContent = client.name;
+  document.getElementById('chAvatar').textContent = id;
+  document.getElementById('chStatus').textContent = client.unread > 0 ? `${client.unread}條未讀` : '在線';
+
+  renderMessages(id);
+
+  // 根據當前活躍標籤渲染對應面板
+  const activeTab = document.querySelector('.panel-tab.active');
+  const tabName = activeTab ? activeTab.textContent : '';
+  if (tabName.includes('報價')) renderQuotePanel(id);
+  if (tabName.includes('筆記')) renderNotePanel(id);
+  if (tabName.includes('測U')) renderScanPanel(id);
+  if (tabName.includes('定時')) renderAutoPanel();
+
+  // 確保當前活躍面板正確顯示
+  //const activeArea = document.querySelector('.panel-content.active');
+  //if (activeArea) {
+  //  activeArea.style.display = 'flex';
+  //  activeArea.style.flexDirection = 'column';
+  //}
+}
+
+// ═══════════════════════════════════════
+// 渲染消息
+// ═══════════════════════════════════════
+function renderMessages(id) {
+  const container = document.getElementById('messages');
+  const msgs = MOCK_MESSAGES[id] || [];
+  container.innerHTML = msgs.map(m => {
+    // 檢測錢包地址
+    let text = m.text;
+    text = text.replace(TRC20_REGEX, match => {
+      const short = match.slice(0,6) + '...' + match.slice(-4);
+      return `<span class="wallet-addr" onclick="showAddrDetail('${match}','TRC20')">${short}<span class="wallet-tag tag-trc">TRC20</span></span>`;
+    });
+    text = text.replace(ERC20_REGEX, match => {
+      const short = match.slice(0,6) + '...' + match.slice(-4);
+      return `<span class="wallet-addr" onclick="showAddrDetail('${match}','ERC20')">${short}<span class="wallet-tag tag-erc">ERC20</span></span>`;
+    });
+
+    return `<div class="msg msg-${m.type}">
+      <div class="msg-text">${text}</div>
+      <div class="msg-meta">${m.time}</div>
+    </div>`;
+  }).join('');
+  container.scrollTop = container.scrollHeight;
+}
+
+function sendMsg() {
+  const input = document.getElementById('msgInput');
+  const text = input.value.trim();
+  if (!text || !activeClientId) return;
+  const msgs = MOCK_MESSAGES[activeClientId] || [];
+  msgs.push({ type: 'me', text, time: new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' }) });
+  MOCK_MESSAGES[activeClientId] = msgs;
+  renderMessages(activeClientId);
+  input.value = '';
+}
+
+// ═══════════════════════════════════════
+// 報價面板
+// ═══════════════════════════════════════
+function switchTab(tab) {
+  ['quote','note','scan','auto'].forEach(t => {
+    const area = document.getElementById(t + 'Area');
+    const tabEl = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+    if (area) area.classList.remove('active');
+    if (tabEl) tabEl.classList.remove('active');
+  });
+  const name = tab.charAt(0).toUpperCase() + tab.slice(1);
+  const targetArea = document.getElementById(tab + 'Area');
+  const targetTab = document.getElementById('tab' + name);
+  if (targetArea) targetArea.classList.add('active');
+  if (targetTab) targetTab.classList.add('active');
+
+  if (tab === 'scan' && activeClientId) renderScanPanel(activeClientId);
+  if (tab === 'note' && activeClientId) renderNotePanel(activeClientId);
+  if (tab === 'quote' && activeClientId) renderQuotePanel(activeClientId);
+  if (tab === 'auto') renderAutoPanel();
+}
+
+function renderQuotePanel(id) {
+  const base = getBaseData();
+  const q = calcClientQuotes(base, id);
+  const spread = CLIENT_SPREADS[id] || {};
+
+  // 加點信息banner
+  const spreadBanner = `<div class="client-spread-info">
+    <div><span>客戶 #${id} 加點:</span> 已個性化</div>
+    <div><span>HKD→U:</span> ${(spread.hkdU || 0) >= 0 ? '+' : ''}${(spread.hkdU || 0).toFixed(3)}</div>
+    <div><span>U→HKD:</span> ${(spread.uHkd || 0) >= 0 ? '+' : ''}${(spread.uHkd || 0).toFixed(3)}</div>
+  </div>`;
+
+  // 基礎報價banner
+  const banner = `<div class="base-data-banner">
+    <div><span>xe港幣:</span> ${base.xeHKD}</div>
+    <div><span>HKD-U:</span> ${base.hkdUScore}</div>
+    <div><span>人U最貴:</span> ${base.rmbHighest}</div>
+  </div>`;
+
+  // 每個方向獨立卡片，帶單獨發送按鈕
+  const cards = Object.entries(q).map(([key, item]) => `
+    <div class="quote-direction">
+      <div class="qd-title">💵 ${item.label}</div>
+      <div class="qd-row">
+        <span class="qd-label">報價</span>
+        <span class="qd-value good">${item.val}</span>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-top:6px;">
+        <button class="quote-send-btn" onclick="sendOneQuote(${id}, '${key}', '${item.label}', '${item.val}')">📤 發送此報價</button>
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('quoteArea').innerHTML = `
+    ${spreadBanner}
+    ${banner}
+    ${cards}
+    <button class="btn-secondary" onclick="openPricingAdmin()">⚙️ 編輯基礎數據</button>
+  `;
+}
+
+// 發送單個方向的報價
+function sendOneQuote(clientId, quoteKey, label, val) {
+  const now = new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' });
+  const text = `💵 【報價】${label}：${val}\n⏰ ${now}\n📌 實時報價·具體以成交為準`;
+
+  if (!MOCK_MESSAGES[clientId]) MOCK_MESSAGES[clientId] = [];
+  MOCK_MESSAGES[clientId].push({ type: 'me', text, time: now });
+  renderMessages(clientId);
+  toast(`✅ 已發送 ${label} 報價`);
+}
+
+function openPricingAdmin() {
+  window.open('pricing.html', '_blank');
+}
+
+// ═══════════════════════════════════════
+// 筆記面板
+// ═══════════════════════════════════════
+function loadNotes() {
+  try { return JSON.parse(localStorage.getItem('otc_notes') || '{}'); }
+  catch(e) { return {}; }
+}
+function saveNotes(notes) {
+  localStorage.setItem('otc_notes', JSON.stringify(notes));
+}
+
+function renderNotePanel(id) {
+  const notes = loadNotes();
+  const note = notes[id] || '';
+  const ta = document.getElementById('noteTextarea');
+  if (ta) ta.value = note;
+  const si = document.getElementById('noteSaveInfo');
+  if (si) si.textContent = note ? '已自動保存' : '尚未填寫';
+}
+
+function autoSaveNote() {
+  if (!activeClientId) return;
+  const notes = loadNotes();
+  notes[activeClientId] = document.getElementById('noteTextarea').value;
+  saveNotes(notes);
+  document.getElementById('noteSaveInfo').textContent = '✅ 已保存 ' + new Date().toLocaleTimeString();
+}
+
+// ═══════════════════════════════════════
+// 測U面板
+// ═══════════════════════════════════════
+const walletCache = {};
+
+function extractWallets(id) {
+  const msgs = MOCK_MESSAGES[id] || [];
+  const found = [];
+  msgs.forEach(m => {
+    [...m.text.matchAll(TRC20_REGEX)].forEach(match => {
+      if (!found.find(w => w.addr === match[0])) {
+        found.push({ addr: match[0], type: 'TRC20' });
+      }
+    });
+    [...m.text.matchAll(ERC20_REGEX)].forEach(match => {
+      if (!found.find(w => w.addr === match[0])) {
+        found.push({ addr: match[0], type: 'ERC20' });
+      }
+    });
+  });
+  return found;
+}
+
+function renderScanPanel(id) {
+  const wallets = extractWallets(id);
+  const empty = document.getElementById('scanEmpty');
+  const list = document.getElementById('walletList');
+
+  if (wallets.length === 0) {
+    empty.style.display = 'block';
+    list.style.display = 'none';
+    return;
+  }
+
+  empty.style.display = 'none';
+  list.style.display = 'block';
+  list.innerHTML = wallets.map((w, i) => {
+    const cached = walletCache[w.addr];
+    const badgeHtml = cached ? renderRiskBadge(cached) : `<span class="risk-badge risk-unk">未檢測</span>`;
+    const scoreHtml = cached ? `<div class="risk-score">🔢 分數: <b>${cached.score}</b>/100 | 標籤: ${cached.tags.join(', ')}</div>` : '';
+
+    return `<div class="wallet-item">
+      <div class="wallet-item-header">
+        <span class="wallet-tag tag-${w.type === 'TRC20' ? 'trc' : 'erc'}">${w.type}</span>
+        <span class="wallet-addr-text">${w.addr}</span>
+        ${badgeHtml}
+      </div>
+      ${scoreHtml}
+      <div class="wallet-actions">
+        <button class="btn-scan" onclick="scanWallet('${w.addr}', ${i})">🔍 查詢風險</button>
+        <button onclick="copyAddr('${w.addr}')">📋 複製</button>
+        <button onclick="sendRiskResult('${w.addr}', ${id})">📤 發送結果</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderRiskBadge(data) {
+  if (data.result === 'pass') return `<span class="risk-badge risk-pass">✅ PASS</span>`;
+  if (data.result === 'fail') return `<span class="risk-badge risk-fail">❌ FAILED</span>`;
+  return `<span class="risk-badge risk-unk">⚠️ UNKNOWN</span>`;
+}
+
+// 模擬錢包風險查詢
+function scanWallet(addr, idx) {
+  // 模擬隨機風險結果
+  const rand = Math.random();
+  let result, score, tags;
+  if (rand < 0.6) {
+    result = 'pass'; score = Math.floor(60 + Math.random() * 30);
+    tags = ['正常', '無風險記錄'];
+  } else if (rand < 0.8) {
+    result = 'fail'; score = Math.floor(10 + Math.random() * 30);
+    tags = ['高風險', '可疑交易'];
+  } else {
+    result = 'pass'; score = Math.floor(80 + Math.random() * 20);
+    tags = ['正常'];
+  }
+
+  const data = { addr, result, score, tags, time: new Date().toISOString() };
+  walletCache[addr] = data;
+
+  // 重新渲染
+  if (activeClientId) renderScanPanel(activeClientId);
+  toast(`🔍 ${addr.slice(0,8)}... → ${result === 'pass' ? '✅ PASS (' + score + '分)' : '❌ FAILED (' + score + '分)'}`);
+}
+
+function copyAddr(addr) {
+  navigator.clipboard.writeText(addr).then(() => toast('📋 已複製到剪貼板'));
+}
+
+function sendRiskResult(addr, clientId) {
+  const data = walletCache[addr];
+  if (!data) { toast('⚠️ 請先點擊「查詢風險」'); return; }
+
+  const lines = [
+    `🔍 【錢包地址風險檢測報告】`,
+    `📌 地址：${addr}`,
+    `🔢 風險分數：${data.score}/100`,
+    `🏷️ 標籤：${data.tags.join(' | ')}`,
+    `📊 結果：${data.result === 'pass' ? '✅ 通過檢測' : '❌ 未通過檢測'}`,
+    `⏰ 檢測時間：${new Date(data.time).toLocaleString('zh-HK')}`,
+  ];
+  const text = lines.join('\n');
+
+  if (!MOCK_MESSAGES[clientId]) MOCK_MESSAGES[clientId] = [];
+  MOCK_MESSAGES[clientId].push({ type: 'me', text, time: new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' }) });
+  renderMessages(clientId);
+  toast('✅ 風險報告已發送到群');
+}
+
+function showAddrDetail(addr, type) {
+  alert(`錢包地址：${addr}\n類型：${type}\n點擊右側「測U」面板查詢風險`);
+}
+
+// ═══════════════════════════════════════
+// Toast
+// ═══════════════════════════════════════
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ═══════════════════════════════════════
+// 定時報價面板
+// ═══════════════════════════════════════
+function renderAutoPanel() {
+  loadAutoSettings();
+  updateAutoPreview();
+}
+
+function loadAutoSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem('otc_auto_quote') || '{}');
+    if (s.time) document.getElementById('autoTime').value = s.time;
+    if (s.template) document.getElementById('autoTemplate').value = s.template;
+    updateAutoStatus();
+  } catch(e) {}
+}
+
+function saveAutoQuote() {
+  const settings = {
+    time: document.getElementById('autoTime').value,
+    template: document.getElementById('autoTemplate').value,
+    updatedAt: new Date().toISOString()
+  };
+  localStorage.setItem('otc_auto_quote', JSON.stringify(settings));
+  updateAutoStatus();
+  toast('💾 定時報價設置已保存');
+}
+
+function insertVar(v) {
+  const ta = document.getElementById('autoTemplate');
+  const start = ta.selectionStart;
+  const end = ta.selectionEnd;
+  ta.value = ta.value.slice(0, start) + v + ta.value.slice(end);
+  ta.selectionStart = ta.selectionEnd = start + v.length;
+  ta.focus();
+  saveAutoQuote();
+}
+
+function replaceVars(template, base, quotes) {
+  const now = new Date();
+  const time = now.toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' });
+  const date = now.toLocaleDateString('zh-HK');
+
+  const q = quotes || calcClientQuotes(base, activeClientId || 2122);
+  const quotesText = Object.entries(q).map(([k, v]) => `${v.label}: ${v.val}`).join('\n');
+
+  return template
+    .replace(/{time}/g, time)
+    .replace(/{date}/g, date)
+    .replace(/{quotes}/g, quotesText)
+    .replace(/{hkdU}/g, q.hkdU?.val || '-')
+    .replace(/{uHkd}/g, q.uHkd?.val || '-')
+    .replace(/{usdHkd}/g, q.usdHkd?.val || '-')
+    .replace(/{usdCny}/g, q.usdCny?.val || '-')
+    .replace(/{cnyUsd}/g, q.cnyUsd?.val || '-')
+    .replace(/{xeHKD}/g, base.xeHKD || '-')
+    .replace(/{sinoPrice}/g, base.sinoPrice || '-')
+    .replace(/{usdQuote}/g, base.usdQuote || '-');
+}
+
+function updateAutoPreview() {
+  const template = document.getElementById('autoTemplate').value;
+  const base = getBaseData();
+  const preview = replaceVars(template, base);
+  const box = document.getElementById('previewBox');
+  if (box) box.textContent = preview;
+}
+
+function testAutoQuote() {
+  const template = document.getElementById('autoTemplate').value;
+  const base = getBaseData();
+  const preview = replaceVars(template, base);
+
+  // 發送到當前選中的客戶群（或默認第一個）
+  const targetId = activeClientId || CLIENTS[0].id;
+  const now = new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' });
+
+  if (!MOCK_MESSAGES[targetId]) MOCK_MESSAGES[targetId] = [];
+  MOCK_MESSAGES[targetId].push({ type: 'me', text: preview, time: now });
+
+  if (activeClientId === targetId) renderMessages(targetId);
+  toast('🧪 測試報價已發送到 #' + targetId);
+}
+
+function updateAutoStatus() {
+  const s = JSON.parse(localStorage.getItem('otc_auto_quote') || '{}');
+  const dot = document.getElementById('statusDot');
+  const text = document.getElementById('statusText');
+  const next = document.getElementById('statusNext');
+
+  if (s.time) {
+    dot.className = 'status-dot active';
+    text.textContent = '已配置';
+    text.style.color = '#198754';
+
+    // 計算下次發送時間
+    const now = new Date();
+    const [h, m] = s.time.split(':').map(Number);
+    let nextTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m);
+    if (nextTime <= now) nextTime.setDate(nextTime.getDate() + 1);
+    // 跳過週末
+    while (nextTime.getDay() === 0 || nextTime.getDay() === 6) {
+      nextTime.setDate(nextTime.getDate() + 1);
+    }
+    next.textContent = '下次發送：' + nextTime.toLocaleString('zh-HK', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  } else {
+    dot.className = 'status-dot';
+    text.textContent = '未配置';
+    text.style.color = '#667781';
+    next.textContent = '';
+  }
+}
+
+// ═══════════════════════════════════════
+// Init
+// ═══════════════════════════════════════
+renderChatList();
+
+// 確保報價面板默認顯示
+switchTab('quote');
+
+// 頁面加載完成後，確保報價面板正確顯示
+window.addEventListener('DOMContentLoaded', () => {
+  const quoteArea = document.getElementById('quoteArea');
+  if (quoteArea) {
+    quoteArea.classList.add('active');
+//    quoteArea.style.display = 'flex';
+//    quoteArea.style.flexDirection = 'column';
+  }
+});
+</script>
+</body>
+</html>
