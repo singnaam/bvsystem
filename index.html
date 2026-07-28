@@ -107,7 +107,7 @@
   }
 
   .chat-info { flex: 1; min-width: 0; }
-  .chat-name { font-size: 15px; font-weight: 600; color: var(--wa-text); }
+  .chat-name { font-size: 15px; font-weight: 600; color: var(--wa-text); display: flex; align-items: center; flex-wrap: wrap; }
   .chat-preview { font-size: 13px; color: var(--wa-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
   .chat-time { font-size: 11px; color: var(--wa-secondary); flex-shrink: 0; }
   .chat-unread {
@@ -514,7 +514,63 @@
   }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-  /* ─── Admin Link ─── */
+  /* ─── 等待回復計時器（群列表項內） ─── */
+  .pending-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    background: #dc3545;
+    color: white;
+    padding: 2px 7px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.3s;
+    box-shadow: 0 1px 3px rgba(220, 53, 69, 0.3);
+    margin-left: 6px;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .pending-badge:hover { background: #c82333; }
+  .pending-badge.hidden { display: none !important; }
+  .pending-badge-icon { font-size: 10px; }
+
+  /* ─── 彈窗 ─── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .modal-overlay.show { opacity: 1; pointer-events: all; }
+  .modal-box {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    width: 90%;
+    max-width: 360px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+    transform: scale(0.9);
+    transition: transform 0.3s;
+  }
+  .modal-overlay.show .modal-box { transform: scale(1); }
+  .modal-title { font-size: 18px; font-weight: 700; color: var(--wa-text); margin-bottom: 8px; }
+  .modal-desc { font-size: 14px; color: var(--wa-secondary); margin-bottom: 20px; line-height: 1.5; }
+  .modal-actions { display: flex; gap: 10px; }
+  .modal-actions button { flex: 1; padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; }
+  .modal-btn-yes { background: #dc3545; color: white; }
+  .modal-btn-yes:hover { background: #c82333; }
+  .modal-btn-no { background: #f0f2f5; color: var(--wa-text); }
+  .modal-btn-no:hover { background: #e0e0e0; }
+  .modal-btn-cancel { background: white; color: var(--wa-secondary); border: 1px solid var(--wa-border) !important; }
+  .modal-btn-cancel:hover { background: #f0f2f5; }
   .admin-link {
     display: block;
     text-align: center;
@@ -691,9 +747,47 @@
   </div>
 </div>
 
+<!-- 彈窗：確認問題是否已解決 -->
+<div class="modal-overlay" id="pendingModal">
+  <div class="modal-box">
+    <div class="modal-title">⏰ 等待回復中</div>
+    <div class="modal-desc" id="pendingModalDesc">此客戶發送了消息，您尚未回復。<br>問題是否已解決？</div>
+    <div class="modal-actions">
+      <button class="modal-btn-yes" onclick="resolveModalPending(true)">✅ 已解決</button>
+      <button class="modal-btn-no" onclick="resolveModalPending(false)">❌ 未解決</button>
+      <button class="modal-btn-cancel" onclick="closePendingModal()">取消</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
+let modalClientId = null;
+
+function openPendingModal(clientId) {
+  modalClientId = clientId;
+  const modal = document.getElementById('pendingModal');
+  const desc = document.getElementById('pendingModalDesc');
+  const timer = getPendingTimer(clientId);
+  const elapsed = timer.startTime ? Math.floor((Date.now() - timer.startTime) / 1000) : 0;
+  const mins = Math.floor(elapsed / 60);
+  const secs = elapsed % 60;
+  desc.innerHTML = `客戶 #${clientId} 發送了消息，您已等待 <b>${mins}分${secs}秒</b> 未回復。<br>問題是否已解決？`;
+  modal.classList.add('show');
+}
+
+function closePendingModal() {
+  document.getElementById('pendingModal').classList.remove('show');
+  modalClientId = null;
+}
+
+function resolveModalPending(resolved) {
+  if (modalClientId) {
+    resolveClientPending(modalClientId, resolved);
+  }
+}
+
 // ═══════════════════════════════════════
 // 模擬數據
 // ═══════════════════════════════════════
@@ -838,16 +932,85 @@ function calcClientQuotes(base, clientId) {
 // ═══════════════════════════════════════
 let activeClientId = null;
 
+// 每個客戶的等待回復計時器狀態
+const pendingTimers = {};
+
+function getPendingTimer(clientId) {
+  if (!pendingTimers[clientId]) {
+    pendingTimers[clientId] = { startTime: null, intervalId: null, isResolved: false };
+  }
+  return pendingTimers[clientId];
+}
+
+function isPending(clientId) {
+  const msgs = MOCK_MESSAGES[clientId] || [];
+  if (msgs.length === 0) return false;
+  return msgs[msgs.length - 1].type === 'other' && !getPendingTimer(clientId).isResolved;
+}
+
+function startPendingTimer(clientId) {
+  const timer = getPendingTimer(clientId);
+  if (timer.intervalId) clearInterval(timer.intervalId);
+  timer.startTime = Date.now();
+  timer.isResolved = false;
+  timer.intervalId = setInterval(() => {
+    if (timer.isResolved) {
+      clearInterval(timer.intervalId);
+      timer.intervalId = null;
+      renderChatList();
+      return;
+    }
+    // 只更新該客戶的計時器顯示
+    const elapsed = Math.floor((Date.now() - timer.startTime) / 1000);
+    const mins = Math.floor(elapsed / 60).toString().padStart(2, '0');
+    const secs = (elapsed % 60).toString().padStart(2, '0');
+    const badge = document.getElementById(`pending-${clientId}`);
+    if (badge) badge.querySelector('.pending-text').textContent = `等待回復 ${mins}:${secs}`;
+  }, 1000);
+}
+
+function stopPendingTimer(clientId) {
+  const timer = getPendingTimer(clientId);
+  if (timer.intervalId) {
+    clearInterval(timer.intervalId);
+    timer.intervalId = null;
+  }
+}
+
+function resolveClientPending(clientId, resolved) {
+  const timer = getPendingTimer(clientId);
+  if (resolved) {
+    timer.isResolved = true;
+    stopPendingTimer(clientId);
+    toast(`✅ 客戶 #${clientId} 已標記為已解決`);
+  } else {
+    timer.startTime = Date.now();
+    timer.isResolved = false;
+    toast(`⏰ 客戶 #${clientId} 計時器已重置`);
+  }
+  renderChatList();
+  closePendingModal();
+}
+
 function renderChatList(filter = '') {
   const list = document.getElementById('chatList');
   const clients = CLIENTS.filter(c =>
     c.name.includes(filter) || String(c.id).includes(filter)
   );
-  list.innerHTML = clients.map(c => `
+  list.innerHTML = clients.map(c => {
+    const pending = isPending(c.id);
+    const timer = getPendingTimer(c.id);
+    const elapsed = timer.startTime ? Math.floor((Date.now() - timer.startTime) / 1000) : 0;
+    const mins = Math.floor(elapsed / 60).toString().padStart(2, '0');
+    const secs = (elapsed % 60).toString().padStart(2, '0');
+    const pendingHtml = pending
+      ? `<span class="pending-badge" id="pending-${c.id}" onclick="event.stopPropagation(); openPendingModal(${c.id})"><span class="pending-badge-icon">⏰</span><span class="pending-text">等待回復 ${mins}:${secs}</span></span>`
+      : '';
+    return `
     <div class="chat-item${c.id === activeClientId ? ' active' : ''}" onclick="selectClient(${c.id})">
       <div class="chat-avatar">${c.id}</div>
       <div class="chat-info">
-        <div class="chat-name">${c.name}</div>
+        <div class="chat-name">${c.name} ${pendingHtml}</div>
         <div class="chat-preview">${c.lastMsg}</div>
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
@@ -855,7 +1018,15 @@ function renderChatList(filter = '') {
         ${c.unread > 0 ? `<span class="chat-unread">${c.unread}</span>` : ''}
       </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
+
+  // 啟動所有 pending 客戶的計時器
+  clients.forEach(c => {
+    if (isPending(c.id) && !getPendingTimer(c.id).intervalId) {
+      startPendingTimer(c.id);
+    }
+  });
 }
 
 function filterChats(val) { renderChatList(val); }
@@ -926,6 +1097,18 @@ function sendMsg() {
   MOCK_MESSAGES[activeClientId] = msgs;
   renderMessages(activeClientId);
   input.value = '';
+  // 檢查是否包含"稍等"或"wait"關鍵字，包含則不停止計時器
+  if (!isHoldMessage(text)) {
+    stopPendingTimer(activeClientId);
+    renderChatList();
+  }
+}
+
+// 檢查消息是否為"稍等"類回復（不應停止計時器）
+function isHoldMessage(text) {
+  const holdKeywords = ['稍等', 'wait', '等一下', 'wait a moment', '請稍等', '稍候'];
+  const lowerText = text.toLowerCase();
+  return holdKeywords.some(kw => lowerText.includes(kw.toLowerCase()));
 }
 
 // ═══════════════════════════════════════
@@ -999,6 +1182,9 @@ function sendOneQuote(clientId, quoteKey, label, val) {
   if (!MOCK_MESSAGES[clientId]) MOCK_MESSAGES[clientId] = [];
   MOCK_MESSAGES[clientId].push({ type: 'me', text, time: now });
   renderMessages(clientId);
+  // 報價不屬於"稍等"類回復，停止該客戶的等待回復計時器
+  stopPendingTimer(clientId);
+  renderChatList();
   toast(`✅ 已發送 ${label} 報價`);
 }
 
@@ -1097,6 +1283,29 @@ function renderRiskBadge(data) {
   return `<span class="risk-badge risk-unk">⚠️ UNKNOWN</span>`;
 }
 
+// 直接查詢指定地址風險（不從列表索引）
+function scanWalletDirect(addr, type) {
+  const rand = Math.random();
+  let result, score, tags;
+  if (rand < 0.6) {
+    result = 'pass'; score = Math.floor(60 + Math.random() * 30);
+    tags = ['正常', '無風險記錄'];
+  } else if (rand < 0.8) {
+    result = 'fail'; score = Math.floor(10 + Math.random() * 30);
+    tags = ['高風險', '可疑交易'];
+  } else {
+    result = 'pass'; score = Math.floor(80 + Math.random() * 20);
+    tags = ['正常'];
+  }
+
+  const data = { addr, result, score, tags, time: new Date().toISOString() };
+  walletCache[addr] = data;
+
+  // 重新渲染測U面板
+  if (activeClientId) renderScanPanel(activeClientId);
+  toast(`🔍 ${addr.slice(0,8)}... → ${result === 'pass' ? '✅ PASS (' + score + '分)' : '❌ FAILED (' + score + '分)'}`);
+}
+
 // 模擬錢包風險查詢
 function scanWallet(addr, idx) {
   // 模擬隨機風險結果
@@ -1142,11 +1351,19 @@ function sendRiskResult(addr, clientId) {
   if (!MOCK_MESSAGES[clientId]) MOCK_MESSAGES[clientId] = [];
   MOCK_MESSAGES[clientId].push({ type: 'me', text, time: new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' }) });
   renderMessages(clientId);
+  // 發送風險報告也算回復，停止該客戶的等待回復計時器
+  stopPendingTimer(clientId);
+  renderChatList();
   toast('✅ 風險報告已發送到群');
 }
 
 function showAddrDetail(addr, type) {
-  alert(`錢包地址：${addr}\n類型：${type}\n點擊右側「測U」面板查詢風險`);
+  // 切換到測U面板並自動查詢
+  switchTab('scan');
+  // 確保該地址已加入當前客戶的錢包列表並查詢
+  if (!walletCache[addr]) {
+    scanWalletDirect(addr, type);
+  }
 }
 
 // ═══════════════════════════════════════
@@ -1240,6 +1457,9 @@ function testAutoQuote() {
   MOCK_MESSAGES[targetId].push({ type: 'me', text: preview, time: now });
 
   if (activeClientId === targetId) renderMessages(targetId);
+  // 發送測試報價也算回復，停止該客戶的等待回復計時器
+  stopPendingTimer(targetId);
+  renderChatList();
   toast('🧪 測試報價已發送到 #' + targetId);
 }
 
