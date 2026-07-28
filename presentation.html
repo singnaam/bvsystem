@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OTC 運營系統 - 功能演示</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --primary: #008069;
+    --primary-dark: #006b5a;
+    --accent: #25d366;
+    --bg: #f0f2f5;
+    --card-bg: #ffffff;
+    --text: #111b21;
+    --text-secondary: #667781;
+    --border: #e9edef;
+    --red: #dc3545;
+    --red-light: #f8d7da;
+    --yellow: #ffc107;
+    --blue: #0d6efd;
+    --purple: #6f42c1;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: linear-gradient(135deg, #efeae2 0%, #f0f2f5 100%);
+    min-height: 100vh;
+    color: var(--text);
+  }
+
+  /* ─── 導航欄 ─── */
+  .nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    background: var(--primary);
+    color: white;
+    padding: 16px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 100;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  }
+  .nav-logo { font-size: 20px; font-weight: 700; }
+  .nav-logo span { font-weight: 400; opacity: 0.8; }
+  .nav-dots { display: flex; gap: 8px; }
+  .nav-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.3);
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .nav-dot.active { background: white; transform: scale(1.2); }
+  .nav-dot:hover { background: rgba(255,255,255,0.6); }
+
+  /* ─── 幻燈片容器 ─── */
+  .slides-container {
+    padding-top: 70px;
+    height: 100vh;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .slide {
+    position: absolute;
+    top: 70px; left: 0; right: 0; bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 60px;
+    opacity: 0;
+    transform: translateX(100px);
+    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    pointer-events: none;
+  }
+  .slide.active {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: all;
+  }
+  .slide.prev {
+    opacity: 0;
+    transform: translateX(-100px);
+  }
+
+  /* ─── 封面頁 ─── */
+  .slide-cover {
+    text-align: center;
+  }
+  .cover-icon {
+    font-size: 80px;
+    margin-bottom: 24px;
+  }
+  .cover-title {
+    font-size: 48px;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 16px;
+  }
+  .cover-subtitle {
+    font-size: 20px;
+    color: var(--text-secondary);
+    margin-bottom: 40px;
+  }
+  .cover-features {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .cover-feature {
+    background: white;
+    padding: 16px 24px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* ─── 內容頁通用 ─── */
+  .slide-header {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+  .slide-number {
+    display: inline-block;
+    background: var(--primary);
+    color: white;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    line-height: 36px;
+    font-weight: 700;
+    font-size: 16px;
+    margin-bottom: 12px;
+  }
+  .slide-title {
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .slide-desc {
+    font-size: 16px;
+    color: var(--text-secondary);
+  }
+
+  /* ─── 功能卡片 ─── */
+  .feature-card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    padding: 32px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    max-width: 900px;
+    width: 100%;
+  }
+  .feature-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .feature-icon {
+    width: 56px; height: 56px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+  }
+  .feature-icon.red { background: var(--red-light); }
+  .feature-icon.green { background: #d4edda; }
+  .feature-icon.blue { background: #cfe2ff; }
+  .feature-icon.yellow { background: #fff3cd; }
+  .feature-icon.purple { background: #e2d4f0; }
+  .feature-title { font-size: 24px; font-weight: 700; }
+  .feature-subtitle { font-size: 14px; color: var(--text-secondary); margin-top: 2px; }
+
+  .feature-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  @media (max-width: 768px) {
+    .feature-body { grid-template-columns: 1fr; }
+    .slide { padding: 20px; }
+  }
+
+  .feature-section {
+    background: var(--bg);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .feature-section-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 12px;
+  }
+  .feature-list {
+    list-style: none;
+  }
+  .feature-list li {
+    padding: 8px 0;
+    font-size: 15px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .feature-list li:last-child { border-bottom: none; }
+  .feature-list .check { color: var(--accent); font-weight: 700; flex-shrink: 0; }
+  .feature-list .warn { color: var(--red); font-weight: 700; flex-shrink: 0; }
+  .feature-list .info { color: var(--blue); font-weight: 700; flex-shrink: 0; }
+
+  /* ─── 模擬 UI 展示 ─── */
+  .mock-ui {
+    background: white;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    font-size: 13px;
+  }
+  .mock-header {
+    background: var(--primary);
+    color: white;
+    padding: 10px 16px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .mock-list-item {
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .mock-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-weight: 700; font-size: 12px;
+    flex-shrink: 0;
+  }
+  .mock-info { flex: 1; }
+  .mock-name { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+  .mock-preview { color: var(--text-secondary); font-size: 12px; margin-top: 2px; }
+  .mock-time { font-size: 11px; color: var(--text-secondary); }
+  .mock-badge {
+    background: var(--red);
+    color: white;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .mock-badge.green {
+    background: var(--accent);
+  }
+
+  /* ─── 單欄布局 ─── */
+  .single-col .feature-body {
+    grid-template-columns: 1fr;
+  }
+
+  /* ─── 流程圖 ─── */
+  .flow-steps {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 16px;
+  }
+  .flow-step {
+    background: white;
+    padding: 12px 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .flow-arrow {
+    font-size: 20px;
+    color: var(--primary);
+  }
+
+  /* ─── 底部導航 ─── */
+  .slide-footer {
+    position: absolute;
+    bottom: 30px;
+    left: 0; right: 0;
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+  }
+  .slide-btn {
+    padding: 10px 24px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .slide-btn:hover { background: var(--primary-dark); }
+  .slide-btn.secondary {
+    background: white;
+    color: var(--primary);
+    border: 1px solid var(--primary);
+  }
+  .slide-btn.secondary:hover { background: var(--bg); }
+
+  /* ─── 頁碼 ─── */
+  .page-num {
+    position: absolute;
+    bottom: 30px;
+    right: 40px;
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+
+  /* ─── 高亮文字 ─── */
+  .highlight { color: var(--red); font-weight: 700; }
+  .highlight-green { color: var(--accent); font-weight: 700; }
+  .highlight-blue { color: var(--blue); font-weight: 700; }
+
+  /* ─── 鍵盤提示 ─── */
+  .keyboard-hint {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.7);
+    color: white;
+    padding: 8px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+    z-index: 200;
+  }
+</style>
+</head>
+<body>
+
+<!-- 導航欄 -->
+<div class="nav">
+  <div class="nav-logo">📊 OTC 運營系統 <span>功能演示</span></div>
+  <div class="nav-dots" id="navDots"></div>
+</div>
+
+<!-- 幻燈片容器 -->
+<div class="slides-container" id="slidesContainer">
+
+  <!-- ====== 封面 ====== -->
+  <div class="slide slide-cover active" data-index="0">
+    <div class="cover-icon">🚀</div>
+    <div class="cover-title">OTC 運營系統</div>
+    <div class="cover-subtitle">智能化客戶管理與運營效率提升方案</div>
+    <div class="cover-features">
+      <div class="cover-feature">⏰ 等待回復提示</div>
+      <div class="cover-feature">💰 一鍵報價</div>
+      <div class="cover-feature">📝 群組筆記</div>
+      <div class="cover-feature">🔍 測U風控</div>
+      <div class="cover-feature">⏰ 定時任務</div>
+    </div>
+    <div class="slide-footer">
+      <button class="slide-btn" onclick="nextSlide()">開始演示 ➤</button>
+    </div>
+  </div>
+
+  <!-- ====== 第1頁：等待回復提示 ====== -->
+  <div class="slide" data-index="1">
+    <div class="slide-header">
+      <div class="slide-number">1</div>
+      <div class="slide-title">⏰ 等待回復提示</div>
+      <div class="slide-desc">解決漏回復問題，確保客戶消息及時跟進</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-header">
+        <div class="feature-icon red">⏰</div>
+        <div>
+          <div class="feature-title">智能計時提醒</div>
+          <div class="feature-subtitle">自動檢測未回復消息，實時提醒前線同事</div>
+        </div>
+      </div>
+      <div class="feature-body">
+        <div class="feature-section">
+          <div class="feature-section-title">觸發條件</div>
+          <ul class="feature-list">
+            <li><span class="check">✓</span> 當客群最後一條消息由<strong>客戶發出</strong>時，自動啟動計時器</li>
+            <li><span class="check">✓</span> 計時器顯示在左側群列表，實時顯示等待時長</li>
+            <li><span class="warn">⚠</span> 即使同事發了消息，但包含 <span class="highlight">"wait"</span> 或 <span class="highlight">"稍等"</span> 關鍵詞，計時器不會消失</li>
+          </ul>
+        </div>
+        <div class="feature-section">
+          <div class="feature-section-title">解除方式</div>
+          <ul class="feature-list">
+            <li><span class="check">✓</span> 同事發送實質回復消息，計時器自動消失</li>
+            <li><span class="info">ⓘ</span> 可手動點擊計時器，標記「已解決」或「未解決」</li>
+            <li><span class="info">ⓘ</span> 標記「未解決」將重置計時器，重新開始計時</li>
+          </ul>
+        </div>
+      </div>
+      <div style="margin-top: 20px;">
+        <div class="feature-section-title">模擬效果</div>
+        <div class="mock-ui" style="max-width: 400px; margin-top: 12px;">
+          <div class="mock-header">📋 OTC 客戶群</div>
+          <div class="mock-list-item">
+            <div class="mock-avatar">2122</div>
+            <div class="mock-info">
+              <div class="mock-name">客戶 #2122 <span class="mock-badge">⏰ 等待回復 05:32</span></div>
+              <div class="mock-preview">我想問下今天TRC20 USDT的價格</div>
+            </div>
+            <div class="mock-time">今天</div>
+          </div>
+          <div class="mock-list-item">
+            <div class="mock-avatar">2399</div>
+            <div class="mock-info">
+              <div class="mock-name">客戶 #2399 <span class="mock-badge">⏰ 等待回復 12:08</span></div>
+              <div class="mock-preview">報個價吧，今天要出50萬U</div>
+            </div>
+            <div class="mock-time">今天</div>
+          </div>
+          <div class="mock-list-item">
+            <div class="mock-avatar">2156</div>
+            <div class="mock-info">
+              <div class="mock-name">客戶 #2156</div>
+              <div class="mock-preview">已收到，謝謝</div>
+            </div>
+            <div class="mock-time">今天</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <button class="slide-btn secondary" onclick="prevSlide()">◀ 上一頁</button>
+      <button class="slide-btn" onclick="nextSlide()">下一頁 ➤</button>
+    </div>
+    <div class="page-num">1 / 5</div>
+  </div>
+
+  <!-- ====== 第2頁：報價 ====== -->
+  <div class="slide" data-index="2">
+    <div class="slide-header">
+      <div class="slide-number">2</div>
+      <div class="slide-title">💰 一鍵報價</div>
+      <div class="slide-desc">管理員配置基礎數據，前線一鍵發送到 WhatsApp 群組</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-header">
+        <div class="feature-icon green">💰</div>
+        <div>
+          <div class="feature-title">高效報價流程</div>
+          <div class="feature-subtitle">告別手動計算，告別複製貼上</div>
+        </div>
+      </div>
+      <div class="feature-body single-col">
+        <div class="feature-section">
+          <div class="feature-section-title">運作流程</div>
+          <div class="flow-steps">
+            <div class="flow-step">⚙️ 管理員設置基礎數據</div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step">📊 系統自動計算報價</div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step">👆 前線一鍵發送</div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step">💬 直達 WhatsApp 群</div>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 16px;">
+          <div class="feature-section">
+            <div class="feature-section-title">管理員後台</div>
+            <ul class="feature-list">
+              <li><span class="check">✓</span> 配置 xe 港幣、人U成本等基礎數據</li>
+              <li><span class="check">✓</span> 為不同客戶設置個性化加點（Spread）</li>
+              <li><span class="check">✓</span> 實時更新，全員同步</li>
+            </ul>
+          </div>
+          <div class="feature-section">
+            <div class="feature-section-title">前線操作</div>
+            <ul class="feature-list">
+              <li><span class="check">✓</span> 選擇客戶群，右側自動顯示專屬報價</li>
+              <li><span class="check">✓</span> 支持單方向報價或全報價發送</li>
+              <li><span class="check">✓</span> 一鍵發送到 WhatsApp，無需切換 App</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <button class="slide-btn secondary" onclick="prevSlide()">◀ 上一頁</button>
+      <button class="slide-btn" onclick="nextSlide()">下一頁 ➤</button>
+    </div>
+    <div class="page-num">2 / 5</div>
+  </div>
+
+  <!-- ====== 第3頁：筆記 ====== -->
+  <div class="slide" data-index="3">
+    <div class="slide-header">
+      <div class="slide-number">3</div>
+      <div class="slide-title">📝 群組筆記</div>
+      <div class="slide-desc">客戶習慣記錄，團隊共享，新人培訓無縫銜接</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-header">
+        <div class="feature-icon blue">📝</div>
+        <div>
+          <div class="feature-title">協作筆記系統</div>
+          <div class="feature-subtitle">每個群組獨立筆記，自動保存，團隊共享</div>
+        </div>
+      </div>
+      <div class="feature-body">
+        <div class="feature-section">
+          <div class="feature-section-title">核心功能</div>
+          <ul class="feature-list">
+            <li><span class="check">✓</span> 為每個客戶群組創建獨立內部筆記</li>
+            <li><span class="check">✓</span> 自動保存，無需手動點擊保存</li>
+            <li><span class="check">✓</span> 打開群組後側邊欄直接顯示筆記</li>
+            <li><span class="check">✓</span> 同事共同編輯，信息實時同步</li>
+          </ul>
+        </div>
+        <div class="feature-section">
+          <div class="feature-section-title">應用場景</div>
+          <ul class="feature-list">
+            <li><span class="info">💡</span> 記錄客戶交易習慣與偏好</li>
+            <li><span class="info">💡</span> 標記客戶風險等級與注意事項</li>
+            <li><span class="info">💡</span> 記錄跟進進度與待辦事項</li>
+            <li><span class="info">💡</span> 新人快速了解客戶背景，無縫接手</li>
+          </ul>
+        </div>
+      </div>
+      <div style="margin-top: 20px; background: #e8f7f4; border-radius: 12px; padding: 16px; border-left: 4px solid var(--primary);">
+        <div style="font-size: 14px; font-weight: 600; color: var(--primary); margin-bottom: 8px;">💡 示例筆記內容</div>
+        <div style="font-size: 13px; color: var(--text); line-height: 1.8;">
+          • 客戶 #2122 偏好 TRC20，通常下午交易<br>
+          • 大額需提前預約，單筆上限 100 萬 U<br>
+          • 對價格敏感，可適當讓利維護關係<br>
+          • 上次交易：2024/07/20，50 萬 U
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <button class="slide-btn secondary" onclick="prevSlide()">◀ 上一頁</button>
+      <button class="slide-btn" onclick="nextSlide()">下一頁 ➤</button>
+    </div>
+    <div class="page-num">3 / 5</div>
+  </div>
+
+  <!-- ====== 第4頁：測U ====== -->
+  <div class="slide" data-index="4">
+    <div class="slide-header">
+      <div class="slide-number">4</div>
+      <div class="slide-title">🔍 測U 風控</div>
+      <div class="slide-desc">自動探測錢包地址，一鍵風險檢測，結果直發群組</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-header">
+        <div class="feature-icon yellow">🔍</div>
+        <div>
+          <div class="feature-title">智能地址風控</div>
+          <div class="feature-subtitle">自動識別 TRC20 / ERC20 地址，快速檢測風險</div>
+        </div>
+      </div>
+      <div class="feature-body">
+        <div class="feature-section">
+          <div class="feature-section-title">自動探測</div>
+          <ul class="feature-list">
+            <li><span class="check">✓</span> 自動掃描聊天記錄中的疑似 U 地址</li>
+            <li><span class="check">✓</span> 支持 TRC20 與 ERC20 雙鏈識別</li>
+            <li><span class="check">✓</span> 點擊地址自動切換到測U面板並查詢</li>
+            <li><span class="check">✓</span> 無需手動複製粘貼，提升效率</li>
+          </ul>
+        </div>
+        <div class="feature-section">
+          <div class="feature-section-title">風險檢測</div>
+          <ul class="feature-list">
+            <li><span class="check">✓</span> 一鍵查詢地址風險評分（0-100）</li>
+            <li><span class="check">✓</span> 顯示風險標籤：正常 / 高風險 / 可疑交易</li>
+            <li><span class="check">✓</span> 檢測結果一鍵發送到客戶群</li>
+            <li><span class="check">✓</span> 專業報告格式，提升客戶信任</li>
+          </ul>
+        </div>
+      </div>
+      <div style="margin-top: 20px;">
+        <div class="feature-section-title">檢測報告示例</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px;">
+          <div class="mock-ui">
+            <div class="mock-list-item" style="border-left: 4px solid #28a745;">
+              <div class="mock-info">
+                <div class="mock-name" style="color: #28a745;">✅ PASS（85分）</div>
+                <div class="mock-preview">TXgb...Mhq | 標籤：正常、無風險記錄</div>
+              </div>
+            </div>
+          </div>
+          <div class="mock-ui">
+            <div class="mock-list-item" style="border-left: 4px solid #dc3545;">
+              <div class="mock-info">
+                <div class="mock-name" style="color: #dc3545;">❌ FAILED（23分）</div>
+                <div class="mock-preview">0x71C...76F | 標籤：高風險、可疑交易</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <button class="slide-btn secondary" onclick="prevSlide()">◀ 上一頁</button>
+      <button class="slide-btn" onclick="nextSlide()">下一頁 ➤</button>
+    </div>
+    <div class="page-num">4 / 5</div>
+  </div>
+
+  <!-- ====== 第5頁：定時任務 ====== -->
+  <div class="slide" data-index="5">
+    <div class="slide-header">
+      <div class="slide-number">5</div>
+      <div class="slide-title">⏰ 定時任務</div>
+      <div class="slide-desc">自動化報價與任務，告別重複勞動</div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-header">
+        <div class="feature-icon purple">⏰</div>
+        <div>
+          <div class="feature-title">自動化運營</div>
+          <div class="feature-subtitle">設置一次，自動執行，提升人效</div>
+        </div>
+      </div>
+      <div class="feature-body">
+        <div class="feature-section">
+          <div class="feature-section-title">定時報價</div>
+          <ul class="feature-list">
+            <li><span class="check">✓</span> 設置每日發送時間（如工作日 10:30）</li>
+            <li><span class="check">✓</span> 支持變量模板：{time} {date} {quotes} 等</li>
+            <li><span class="check">✓</span> 自動帶入最新基礎數據計算報價</li>
+            <li><span class="check">✓</span> 自動跳過週末，智能發送</li>
+          </ul>
+        </div>
+        <div class="feature-section">
+          <div class="feature-section-title">擴展任務</div>
+          <ul class="feature-list">
+            <li><span class="info">🔄</span> 定時發送市場資訊與行情分析</li>
+            <li><span class="info">🔄</span> 定時提醒客戶跟進</li>
+            <li><span class="info">🔄</span> 自定義任務內容與發送目標</li>
+            <li><span class="info">🔄</span> 支持測試預覽，確保內容準確</li>
+          </ul>
+        </div>
+      </div>
+      <div style="margin-top: 20px; background: #fff3cd; border-radius: 12px; padding: 16px; border-left: 4px solid var(--yellow);">
+        <div style="font-size: 14px; font-weight: 600; color: #856404; margin-bottom: 8px;">📋 報價模板示例</div>
+        <div style="font-size: 13px; color: #333; line-height: 1.8; font-family: monospace; background: white; padding: 12px; border-radius: 8px;">
+          📢 今日報價：<br>
+          HKD → USDT: 7.7600<br>
+          USDT → HKD: 7.7800<br>
+          USD → HKD: 7.8000<br>
+          ⏰ 報價時間：10:30<br>
+          📌 具體以成交為準，歡迎詢價！
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer">
+      <button class="slide-btn secondary" onclick="prevSlide()">◀ 上一頁</button>
+      <button class="slide-btn" onclick="nextSlide()">完成 ✓</button>
+    </div>
+    <div class="page-num">5 / 5</div>
+  </div>
+
+  <!-- ====== 結尾頁 ====== -->
+  <div class="slide slide-cover" data-index="6">
+    <div class="cover-icon">🎉</div>
+    <div class="cover-title">感謝觀看</div>
+    <div class="cover-subtitle">OTC 運營系統 - 讓客戶管理更智能、更高效</div>
+    <div class="cover-features">
+      <div class="cover-feature">⏰ 不再漏回復</div>
+      <div class="cover-feature">💰 報價更高效</div>
+      <div class="cover-feature">📝 信息全同步</div>
+      <div class="cover-feature">🔍 風控更嚴謹</div>
+    </div>
+    <div class="slide-footer">
+      <button class="slide-btn secondary" onclick="goToSlide(0)">重新播放 ↺</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- 鍵盤提示 -->
+<div class="keyboard-hint">← → 方向鍵或點擊按鈕切換</div>
+
+<script>
+// ═══════════════════════════════════════
+// 幻燈片控制
+// ═══════════════════════════════════════
+let currentSlide = 0;
+const totalSlides = 7;
+
+function initSlides() {
+  // 生成導航點
+  const dotsContainer = document.getElementById('navDots');
+  for (let i = 0; i < totalSlides; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'nav-dot' + (i === 0 ? ' active' : '');
+    dot.onclick = () => goToSlide(i);
+    dotsContainer.appendChild(dot);
+  }
+}
+
+function goToSlide(index) {
+  if (index < 0 || index >= totalSlides) return;
+
+  const slides = document.querySelectorAll('.slide');
+  slides.forEach((slide, i) => {
+    slide.classList.remove('active', 'prev');
+    if (i === index) {
+      slide.classList.add('active');
+    } else if (i < index) {
+      slide.classList.add('prev');
+    }
+  });
+
+  // 更新導航點
+  document.querySelectorAll('.nav-dot').forEach((dot, i) => {
+    dot.classList.toggle('active', i === index);
+  });
+
+  currentSlide = index;
+}
+
+function nextSlide() {
+  goToSlide(currentSlide + 1);
+}
+
+function prevSlide() {
+  goToSlide(currentSlide - 1);
+}
+
+// 鍵盤控制
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === ' ') {
+    e.preventDefault();
+    nextSlide();
+  } else if (e.key === 'ArrowLeft') {
+    e.preventDefault();
+    prevSlide();
+  }
+});
+
+// 觸控滑動支持
+let touchStartX = 0;
+document.addEventListener('touchstart', (e) => {
+  touchStartX = e.touches[0].clientX;
+});
+document.addEventListener('touchend', (e) => {
+  const touchEndX = e.changedTouches[0].clientX;
+  const diff = touchStartX - touchEndX;
+  if (Math.abs(diff) > 50) {
+    if (diff > 0) nextSlide();
+    else prevSlide();
+  }
+});
+
+// 初始化
+initSlides();
+</script>
+
+</body>
+</html>
